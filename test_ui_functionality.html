@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synapse Agent UI Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-result {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .warning { background: #fff3cd; color: #856404; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        .test-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Synapse Agent UI Functionality Test</h1>
+    <p>This page tests all UI components and backend connectivity. <strong>Server should be running on localhost:8000</strong></p>
+
+    <div class="test-grid">
+        <div class="test-section">
+            <h3>🌐 Backend Connectivity</h3>
+            <button onclick="testBackendConnection()">Test Backend Connection</button>
+            <div id="backend-test-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🎯 Scenario Execution</h3>
+            <button onclick="testScenarioExecution('restaurant_delay')">Test Restaurant Delay</button>
+            <button onclick="testScenarioExecution('packaging_dispute')">Test Packaging Dispute</button>
+            <button onclick="testScenarioExecution('recipient_unavailable')">Test Recipient Unavailable</button>
+            <div id="scenario-test-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🔧 API Endpoints</h3>
+            <button onclick="testHomepageLoad()">Test Homepage</button>
+            <button onclick="testInvalidScenario()">Test Invalid Scenario</button>
+            <div id="api-test-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📊 Response Format</h3>
+            <button onclick="testResponseFormat()">Test Response Structure</button>
+            <div id="format-test-result"></div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h3>📝 Test Results Summary</h3>
+        <div id="summary-results"></div>
+    </div>
+
+    <script>
+        const testResults = [];
+
+        function addTestResult(test, status, message) {
+            testResults.push({ test, status, message, timestamp: new Date().toISOString() });
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const summary = document.getElementById('summary-results');
+            const passed = testResults.filter(r => r.status === 'success').length;
+            const failed = testResults.filter(r => r.status === 'error').length;
+            const warnings = testResults.filter(r => r.status === 'warning').length;
+
+            summary.innerHTML = `
+                <div class="test-result info">
+                    <strong>Test Summary:</strong> ${passed} passed, ${failed} failed, ${warnings} warnings
+                </div>
+                ${testResults.map(r => 
+                    `<div class="test-result ${r.status}">
+                        <strong>${r.test}:</strong> ${r.message}
+                        <small style="float: right;">${new Date(r.timestamp).toLocaleTimeString()}</small>
+                    </div>`
+                ).join('')}
+            `;
+        }
+
+        async function testBackendConnection() {
+            const resultDiv = document.getElementById('backend-test-result');
+            resultDiv.innerHTML = '<div class="test-result info">Testing backend connection...</div>';
+
+            try {
+                const response = await fetch('http://localhost:8000/');
+                if (response.ok) {
+                    const text = await response.text();
+                    if (text.includes('Project Synapse')) {
+                        resultDiv.innerHTML = '<div class="test-result success">✅ Backend is running and serving HTML correctly</div>';
+                        addTestResult('Backend Connection', 'success', 'Server is running on localhost:8000');
+                    } else {
+                        resultDiv.innerHTML = '<div class="test-result warning">⚠️ Backend running but unexpected response</div>';
+                        addTestResult('Backend Connection', 'warning', 'Unexpected HTML content');
+                    }
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="test-result error">❌ Backend connection failed: ${error.message}</div>`;
+                addTestResult('Backend Connection', 'error', error.message);
+            }
+        }
+
+        async function testScenarioExecution(scenario) {
+            const resultDiv = document.getElementById('scenario-test-result');
+            resultDiv.innerHTML = `<div class="test-result info">Testing ${scenario} scenario...</div>`;
+
+            try {
+                const response = await fetch('http://localhost:8000/run', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        scenario: scenario,
+                        priority: 'high',
+                        verbose: true,
+                        demo_mode: true
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    // Validate response structure
+                    const requiredFields = ['success', 'scenario', 'iterations', 'reasoning_chain', 'clean_output'];
+                    const missingFields = requiredFields.filter(field => !(field in data));
+                    
+                    if (missingFields.length === 0) {
+                        resultDiv.innerHTML = `
+                            <div class="test-result success">✅ ${scenario} executed successfully</div>
+                            <div class="test-result info">
+                                <strong>Details:</strong><br>
+                                • Iterations: ${data.iterations}<br>
+                                • Duration: ${data.execution_duration}<br>
+                                • Reasoning steps: ${data.reasoning_chain.length}<br>
+                                • Status: ${data.resolution_summary?.final_status || 'Completed'}
+                            </div>
+                        `;
+                        addTestResult(`Scenario: ${scenario}`, 'success', `Executed with ${data.iterations} iterations`);
+                    } else {
+                        resultDiv.innerHTML = `<div class="test-result warning">⚠️ Response missing fields: ${missingFields.join(', ')}</div>`;
+                        addTestResult(`Scenario: ${scenario}`, 'warning', `Missing fields: ${missingFields.join(', ')}`);
+                    }
+                } else {
+                    const errorText = await response.text();
+                    resultDiv.innerHTML = `<div class="test-result error">❌ Scenario failed: HTTP ${response.status}</div>`;
+                    addTestResult(`Scenario: ${scenario}`, 'error', `HTTP ${response.status}: ${errorText.substring(0, 100)}`);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="test-result error">❌ Network error: ${error.message}</div>`;
+                addTestResult(`Scenario: ${scenario}`, 'error', error.message);
+            }
+        }
+
+        async function testHomepageLoad() {
+            const resultDiv = document.getElementById('api-test-result');
+            resultDiv.innerHTML = '<div class="test-result info">Testing homepage load...</div>';
+
+            try {
+                const response = await fetch('http://localhost:8000/');
+                const html = await response.text();
+                
+                const checks = [
+                    { name: 'HTML structure', test: html.includes('<!doctype html>') },
+                    { name: 'CSS loading', test: html.includes('style.css') },
+                    { name: 'JS loading', test: html.includes('script.js') },
+                    { name: 'Font Awesome', test: html.includes('font-awesome') },
+                    { name: 'Hero section', test: html.includes('hero-title') },
+                    { name: 'Scenario cards', test: html.includes('scenario-card') }
+                ];
+
+                const passed = checks.filter(c => c.test).length;
+                const failed = checks.filter(c => !c.test);
+
+                if (failed.length === 0) {
+                    resultDiv.innerHTML = `<div class="test-result success">✅ Homepage loaded with all components (${passed}/6)</div>`;
+                    addTestResult('Homepage Load', 'success', `All ${passed} components present`);
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="test-result warning">⚠️ Homepage loaded but missing: ${failed.map(f => f.name).join(', ')}</div>
+                        <div class="test-result info">Passed: ${passed}/6 checks</div>
+                    `;
+                    addTestResult('Homepage Load', 'warning', `Missing: ${failed.map(f => f.name).join(', ')}`);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="test-result error">❌ Homepage load failed: ${error.message}</div>`;
+                addTestResult('Homepage Load', 'error', error.message);
+            }
+        }
+
+        async function testInvalidScenario() {
+            const resultDiv = document.getElementById('api-test-result');
+            resultDiv.innerHTML = '<div class="test-result info">Testing invalid scenario handling...</div>';
+
+            try {
+                const response = await fetch('http://localhost:8000/run', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        scenario: 'invalid_scenario',
+                        priority: 'high'
+                    })
+                });
+
+                if (response.status === 400) {
+                    const data = await response.json();
+                    if (data.error && data.error.includes('Invalid')) {
+                        resultDiv.innerHTML = '<div class="test-result success">✅ Invalid scenario properly rejected</div>';
+                        addTestResult('Error Handling', 'success', 'Invalid scenario properly rejected with 400 status');
+                    } else {
+                        resultDiv.innerHTML = '<div class="test-result warning">⚠️ Wrong error message format</div>';
+                        addTestResult('Error Handling', 'warning', 'Error response format unexpected');
+                    }
+                } else {
+                    resultDiv.innerHTML = `<div class="test-result error">❌ Expected 400 status, got ${response.status}</div>`;
+                    addTestResult('Error Handling', 'error', `Expected 400, got ${response.status}`);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="test-result error">❌ Test failed: ${error.message}</div>`;
+                addTestResult('Error Handling', 'error', error.message);
+            }
+        }
+
+        async function testResponseFormat() {
+            const resultDiv = document.getElementById('format-test-result');
+            resultDiv.innerHTML = '<div class="test-result info">Testing response format...</div>';
+
+            try {
+                const response = await fetch('http://localhost:8000/run', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        scenario: 'restaurant_delay',
+                        priority: 'normal',
+                        verbose: false,
+                        demo_mode: true
+                    })
+                });
+
+                const data = await response.json();
+                
+                // Check response structure
+                const checks = [
+                    { name: 'Success field', test: typeof data.success === 'boolean' || data.success === true },
+                    { name: 'Scenario field', test: typeof data.scenario === 'string' },
+                    { name: 'Iterations field', test: typeof data.iterations === 'number' },
+                    { name: 'Reasoning chain', test: Array.isArray(data.reasoning_chain) },
+                    { name: 'Clean output', test: typeof data.clean_output === 'string' },
+                    { name: 'Execution duration', test: typeof data.execution_duration === 'string' },
+                    { name: 'Resolution summary', test: typeof data.resolution_summary === 'object' }
+                ];
+
+                const passed = checks.filter(c => c.test).length;
+                const failed = checks.filter(c => !c.test);
+
+                if (failed.length === 0) {
+                    resultDiv.innerHTML = `
+                        <div class="test-result success">✅ Response format valid (${passed}/7 checks)</div>
+                        <div class="test-result info">
+                            <strong>Sample data:</strong><br>
+                            • Scenario: ${data.scenario}<br>
+                            • Iterations: ${data.iterations}<br>
+                            • Chain length: ${data.reasoning_chain.length}<br>
+                            • Duration: ${data.execution_duration}
+                        </div>
+                    `;
+                    addTestResult('Response Format', 'success', `All ${passed} format checks passed`);
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="test-result warning">⚠️ Response format issues: ${failed.map(f => f.name).join(', ')}</div>
+                        <div class="test-result info">Passed: ${passed}/7 checks</div>
+                    `;
+                    addTestResult('Response Format', 'warning', `Failed checks: ${failed.map(f => f.name).join(', ')}`);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="test-result error">❌ Format test failed: ${error.message}</div>`;
+                addTestResult('Response Format', 'error', error.message);
+            }
+        }
+
+        // Auto-run basic connectivity test on page load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                testBackendConnection();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Project Synapse - Agentic Last-Mile Coordinator</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <!-- Theme Toggle -->
+  <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
+    <i class="fas fa-moon"></i>
+  </button>
+
+  <!-- Hero Section -->
+  <header class="hero">
+    <div class="hero-background">
+      <div class="hero-pattern"></div>
+    </div>
+    <div class="hero-content">
+      <div class="hero-badge">
+        <i class="fas fa-robot"></i>
+        <span>AI-Powered</span>
+      </div>
+      <h1 class="hero-title">
+        Project <span class="gradient-text">Synapse</span>
+      </h1>
+      <p class="hero-subtitle">
+        Agentic Last-Mile Coordinator
+      </p>
+      <p class="hero-description">
+        An autonomous AI agent that intelligently resolves complex delivery disruptions through 
+        real-time reasoning, tool utilization, and multi-step problem-solving strategies.
+      </p>
+      <div class="hero-stats">
+        <div class="stat">
+          <span class="stat-number">3</span>
+          <span class="stat-label">Scenarios</span>
+        </div>
+        <div class="stat">
+          <span class="stat-number">8+</span>
+          <span class="stat-label">Tools</span>
+        </div>
+        <div class="stat">
+          <span class="stat-number">100%</span>
+          <span class="stat-label">Autonomous</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <!-- Scenario Selection -->
+      <section class="scenario-section">
+        <div class="section-header">
+          <h2><i class="fas fa-play-circle"></i> Select Scenario</h2>
+          <p>Choose a disruption scenario to see the AI agent in action</p>
+        </div>
+        
+        <div class="scenario-grid">
+          <div class="scenario-card" data-scenario="restaurant_delay">
+            <div class="scenario-icon">
+              <i class="fas fa-utensils"></i>
+            </div>
+            <h3>Restaurant Overload Crisis</h3>
+            <p>Handle kitchen delays, optimize driver time, and manage customer expectations during peak hours.</p>
+            <div class="scenario-tags">
+              <span class="tag">GrabFood</span>
+              <span class="tag">Real-time</span>
+            </div>
+          </div>
+          
+          <div class="scenario-card" data-scenario="packaging_dispute">
+            <div class="scenario-icon">
+              <i class="fas fa-box-open"></i>
+            </div>
+            <h3>At-Door Packaging Dispute</h3>
+            <p>Mediate packaging damage disputes with evidence collection and instant resolution.</p>
+            <div class="scenario-tags">
+              <span class="tag">GrabMart</span>
+              <span class="tag">Mediation</span>
+            </div>
+          </div>
+          
+          <div class="scenario-card" data-scenario="recipient_unavailable">
+            <div class="scenario-icon">
+              <i class="fas fa-user-slash"></i>
+            </div>
+            <h3>Recipient Unavailable</h3>
+            <p>Find secure alternatives when recipients aren't available for high-value package delivery.</p>
+            <div class="scenario-tags">
+              <span class="tag">GrabExpress</span>
+              <span class="tag">Security</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Configuration Panel -->
+      <section class="config-section">
+        <div class="config-card">
+          <div class="config-header">
+            <h3><i class="fas fa-cogs"></i> Configuration</h3>
+          </div>
+          <div class="config-content">
+            <div class="config-row">
+              <div class="config-group">
+                <label for="priority">Priority Level</label>
+                <select id="priority" class="priority-select">
+                  <option value="">(use scenario default)</option>
+                  <option value="low">🟢 Low</option>
+                  <option value="normal">🟡 Normal</option>
+                  <option value="high">🟠 High</option>
+                  <option value="critical">🔴 Critical</option>
+                </select>
+              </div>
+            </div>
+            
+            <div class="config-row">
+              <div class="options-grid">
+                <label class="option-toggle">
+                  <input type="checkbox" id="verbose">
+                  <span class="toggle-slider"></span>
+                  <span class="option-label">
+                    <i class="fas fa-list-ul"></i>
+                    Verbose Output
+                  </span>
+                </label>
+                
+                <label class="option-toggle">
+                  <input type="checkbox" id="demo_mode">
+                  <span class="toggle-slider"></span>
+                  <span class="option-label">
+                    <i class="fas fa-play"></i>
+                    Demo Mode
+                  </span>
+                </label>
+              </div>
+            </div>
+            
+            <button id="runBtn" class="run-button" disabled>
+              <span class="button-content">
+                <i class="fas fa-rocket"></i>
+                <span class="button-text">Run Scenario</span>
+              </span>
+              <div class="button-loading">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span>Processing...</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Results Section -->
+      <section class="results-section" id="results-section" style="display: none;">
+        <div class="results-header">
+          <h2><i class="fas fa-chart-line"></i> Execution Results</h2>
+          <div class="execution-status" id="execution-status">
+            <span class="status-badge status-running">
+              <i class="fas fa-spinner fa-spin"></i>
+              Processing
+            </span>
+          </div>
+        </div>
+        
+        <div class="results-tabs">
+          <button class="tab-button active" onclick="openTab(event, 'summary-tab')">
+            <i class="fas fa-chart-pie"></i>
+            Summary
+          </button>
+          <button class="tab-button" onclick="openTab(event, 'reasoning-tab')">
+            <i class="fas fa-brain"></i>
+            Reasoning Chain
+          </button>
+          <button class="tab-button" onclick="openTab(event, 'output-tab')">
+            <i class="fas fa-terminal"></i>
+            Raw Output
+          </button>
+        </div>
+        
+        <div class="tab-content active" id="summary-tab">
+          <div class="summary-grid" id="summary-content">
+            <!-- Summary content will be populated by JavaScript -->
+          </div>
+        </div>
+        
+        <div class="tab-content" id="reasoning-tab">
+          <div id="reasoning-timeline" class="reasoning-timeline">
+            <p class="empty-state">Reasoning chain will appear here...</p>
+          </div>
+        </div>
+        
+        <div class="tab-content" id="output-tab">
+          <pre id="output" class="output-area">Raw execution output will appear here...</pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2024 Project Synapse. Built for intelligent last-mile coordination.</p>
+    </div>
+  </footer>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>
+
+
+<!-- <!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Synapse Agent - Demo</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Synapse Agent - Demo</h1>
+
+    <div class="card">
+      <label for="scenario">Select scenario</label>
+      <select id="scenario"></select>
+
+      <label for="priority">Priority</label>
+      <select id="priority">
+        <option value="">(use scenario default)</option>
+        <option value="low">low</option>
+        <option value="normal">normal</option>
+        <option value="high">high</option>
+        <option value="critical">critical</option>
+      </select>
+
+      <div class="options">
+        <label><input type="checkbox" id="verbose"> Verbose output</label>
+        <label><input type="checkbox" id="demo_mode"> Demo mode</label>
+      </div>
+
+      <button id="runBtn">Run Scenario</button>
+    </div>
+
+    <div class="card">
+      <h2>Output</h2>
+      <pre id="output" class="output-area">Select a scenario and click "Run Scenario".</pre>
+    </div>
+
+  </div>
+
+  <script src="/static/js/script.js"></script>
+</body>
+</html> -->
